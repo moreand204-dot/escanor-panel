@@ -1,8 +1,11 @@
 import "server-only";
 
-export class PanelError extends Error {
-  constructor(public status: number, message: string) { super(message); }
-}
+import { PanelError } from "./errors";
+import * as demo from "./demo";
+export { PanelError };
+
+// DEMO_MODE=true => بيانات وهمية بدون لوحة حقيقية
+const DEMO = process.env.DEMO_MODE === "true";
 
 export type PowerSignal = "start" | "stop" | "restart" | "kill";
 export type ServerState = "running" | "starting" | "stopping" | "offline";
@@ -60,10 +63,12 @@ const s = (id: string) => `/servers/${id}`;
 
 // ---------- servers ----------
 export async function listServers(): Promise<ServerInfo[]> {
+  if (DEMO) return demo.listServers();
   const j = await getJson("?per_page=100");
   return (j.data as any[]).map((d) => mapServer(d.attributes));
 }
 export async function getServer(id: string): Promise<ServerInfo> {
+  if (DEMO) return demo.getServer(id);
   const j = await getJson(s(id));
   return mapServer(j.attributes);
 }
@@ -75,6 +80,7 @@ function mapServer(a: any): ServerInfo {
   };
 }
 export async function getResources(id: string): Promise<Resources> {
+  if (DEMO) return demo.getResources(id);
   const a = (await getJson(`${s(id)}/resources`)).attributes;
   return {
     state: a.current_state, memoryBytes: a.resources.memory_bytes, cpuAbsolute: a.resources.cpu_absolute,
@@ -85,43 +91,53 @@ export async function getResources(id: string): Promise<Resources> {
 
 // ---------- power / console ----------
 export async function sendPower(id: string, signal: PowerSignal) {
+  if (DEMO) return demo.sendPower(id, signal);
   await request(`${s(id)}/power`, { method: "POST", json: { signal } });
 }
 export async function sendCommand(id: string, command: string) {
+  if (DEMO) return demo.sendCommand(id, command);
   await request(`${s(id)}/command`, { method: "POST", json: { command } });
 }
 /** التوكن ده JWT قصير العمر خاص بالكونسول (مش مفتاح الـ API) وآمن يتبعت للمتصفح. */
 export async function getWebsocket(id: string): Promise<{ token: string; socket: string }> {
+  if (DEMO) return demo.getWebsocket(id);
   const j = await getJson(`${s(id)}/websocket`);
   return { token: j.data.token, socket: j.data.socket };
 }
 
 // ---------- files ----------
 export async function listFiles(id: string, directory: string): Promise<FileItem[]> {
+  if (DEMO) return demo.listFiles(id, directory);
   const j = await getJson(`${s(id)}/files/list?directory=${encodeURIComponent(directory)}`);
   return (j.data as any[]).map(({ attributes: a }) => ({
     name: a.name, isFile: !!a.is_file, size: a.size, modifiedAt: a.modified_at, mime: a.mimetype,
   }));
 }
 export async function readFile(id: string, file: string): Promise<string> {
+  if (DEMO) return demo.readFile(id, file);
   return (await request(`${s(id)}/files/contents?file=${encodeURIComponent(file)}`)).text();
 }
 export async function writeFile(id: string, file: string, content: string) {
+  if (DEMO) return demo.writeFile(id, file, content);
   await request(`${s(id)}/files/write?file=${encodeURIComponent(file)}`, { method: "POST", text: content });
 }
 export async function renameFile(id: string, root: string, from: string, to: string) {
+  if (DEMO) return demo.renameFile(id, root, from, to);
   // Pterodactyl بيستخدم PUT للـ rename
   await request(`${s(id)}/files/rename`, { method: "PUT", json: { root, files: [{ from, to }] } });
 }
 export async function deleteFiles(id: string, root: string, files: string[]) {
+  if (DEMO) return demo.deleteFiles(id, root, files);
   await request(`${s(id)}/files/delete`, { method: "POST", json: { root, files } });
 }
 export async function createFolder(id: string, root: string, name: string) {
+  if (DEMO) return demo.createFolder(id, root, name);
   await request(`${s(id)}/files/create-folder`, { method: "POST", json: { root, name } });
 }
 
 // ---------- backups / schedules ----------
 export async function listBackups(id: string): Promise<Backup[]> {
+  if (DEMO) return demo.listBackups(id);
   const j = await getJson(`${s(id)}/backups`);
   return (j.data as any[]).map(({ attributes: a }) => ({
     uuid: a.uuid, name: a.name, bytes: a.bytes, isSuccessful: !!a.is_successful, isLocked: !!a.is_locked,
@@ -129,9 +145,11 @@ export async function listBackups(id: string): Promise<Backup[]> {
   }));
 }
 export async function createBackup(id: string, name?: string) {
+  if (DEMO) return demo.createBackup(id, name);
   await request(`${s(id)}/backups`, { method: "POST", json: name ? { name } : {} });
 }
 export async function listSchedules(id: string): Promise<Schedule[]> {
+  if (DEMO) return demo.listSchedules(id);
   const j = await getJson(`${s(id)}/schedules`);
   return (j.data as any[]).map(({ attributes: a }) => ({
     id: a.id, name: a.name, isActive: !!a.is_active,

@@ -10,7 +10,7 @@ export default function Console({ id }: { id: string }) {
   const [conn, setConn] = useState<"connecting" | "open" | "closed">("connecting");
   const [cmd, setCmd] = useState(""); const [err, setErr] = useState("");
   const ws = useRef<WebSocket | null>(null);
-  const alive = useRef(true); const retry = useRef(0);
+  const alive = useRef(true); const retry = useRef(0); const demoGen = useRef(0);
   const box = useRef<HTMLDivElement>(null);
 
   const push = useCallback((t: string) => {
@@ -22,6 +22,18 @@ export default function Console({ id }: { id: string }) {
     setConn("connecting");
     try {
       const { token, socket } = await fetcher<{ token: string; socket: string }>(`/api/servers/${id}/websocket`);
+      if (socket === "demo") { // وضع تجريبي: polling بدل WebSocket
+        const gen = ++demoGen.current; let since = 0;
+        setConn("open"); retry.current = 0;
+        while (alive.current && gen === demoGen.current) {
+          try {
+            const r = await fetcher<{ lines: string[]; next: number }>(`/api/servers/${id}/demo-logs?since=${since}`);
+            since = r.next; if (r.lines.length) push(r.lines.join("\n"));
+          } catch {}
+          await new Promise((res) => setTimeout(res, 1500));
+        }
+        return;
+      }
       const s = new WebSocket(socket); ws.current = s;
       const send = (event: string, args: unknown[]) => s.readyState === 1 && s.send(JSON.stringify({ event, args }));
       s.onopen = () => send("auth", [token]);

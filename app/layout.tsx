@@ -11,7 +11,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className="min-h-screen bg-bg">
         <header className="border-b border-line">
           <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3">
-            <Link href="/" className="font-bold">𝐄𝐒𝐂𝐀𝐍𝛩𝐑 بانل</Link>
+            <div className="flex items-center gap-2"><Link href="/" className="font-bold">𝐄𝐒𝐂𝐀𝐍𝛩𝐑 بانل</Link>{process.env.DEMO_MODE === "true" && <span className="rounded bg-yellow-400/15 px-2 py-0.5 text-xs text-yellow-300">وضع تجريبي</span>}</div>
           </div>
         </header>
         <main className="mx-auto max-w-5xl px-4 py-5">{children}</main>

@@ -29,3 +29,9 @@ npm run dev
 - **إعادة التسمية:** Pterodactyl بيستخدم `PUT` لـ `files/rename` (مش POST)، والكود متعدّل على كده.
 - **Rate limit** في الذاكرة لكل instance؛ للحماية الأقوى استخدم Upstash/Vercel KV.
 - مفتاح الـ API لازم يكون Client API key من حساب مخصص بصلاحيات السيرفرات المطلوبة بس.
+
+## الوضع التجريبي (من غير لوحة حقيقية)
+ضيف في Environment Variables: `DEMO_MODE=true` (و`APP_PASSWORD` و`SESSION_SECRET`). مش محتاج `PANEL_URL` ولا `PANEL_API_KEY`.
+اللوحة هتشتغل ببيانات وهمية: ٣ سيرفرات، أزرار طاقة بتغيّر الحالة، كونسول بيطبع لوج ويرد على أوامر زي `help` و`list` و`say`، وملفات وباك أب تجريبية.
+البيانات في ذاكرة السيرفر، فممكن ترجع لحالتها الأولى لما Vercel يعمل instance جديد.
+للتحويل للوضع الحقيقي: شيل `DEMO_MODE` (أو خليه `false`) وحط `PANEL_URL` و`PANEL_API_KEY`.
